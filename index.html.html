@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arthur Martins — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#ffffff;--green-glow:rgba(255,255,255,0.10);
+  --bg:#0a0a0f;--surface:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.12);
+  --border-h:rgba(255,255,255,0.35);--text:#e8f5ee;--muted:rgba(232,245,238,0.45);
+  --red:#ff4f4f;--red-glow:rgba(255,79,79,0.12);
+  --orange:#ff8c42;--orange-glow:rgba(255,140,66,0.12);
+  --purple:#a78bfa;--purple-glow:rgba(167,139,250,0.12);
+  --cyan:#22d3ee;--cyan-glow:rgba(34,211,238,0.12);
+  --font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+#particles{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+/* ── LOGIN / LOCK ── */
+.gate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;background:var(--bg);transition:opacity .55s ease,transform .55s ease;}
+#login-screen{z-index:51;}
+#login-screen.hide{opacity:0;transform:scale(1.04);pointer-events:none;}
+#lock-overlay{background:rgba(5,5,15,.97);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .4s;z-index:50;}
+#lock-overlay.active{opacity:1;pointer-events:all;}
+.gate-box{display:flex;flex-direction:column;align-items:center;gap:26px;padding:46px 42px;background:var(--surface);border:1px solid var(--border);border-radius:24px;backdrop-filter:blur(20px);box-shadow:0 0 80px rgba(255,255,255,.05),inset 0 0 40px rgba(255,255,255,.02);max-width:390px;width:90%;}
+.login-greeting{font-size:1.5rem;font-weight:700;letter-spacing:-.5px;text-align:center;line-height:1.3;}
+.login-greeting span{color:var(--green);display:block;}
+.gate-sub{font-size:.76rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.lock-icon{font-size:2rem;}
+.pin-row{display:flex;gap:14px;}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border-h);transition:background .18s,box-shadow .18s;}
+.pin-dot.filled{background:var(--green);border-color:var(--green);box-shadow:0 0 10px rgba(255,255,255,.6);}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;width:100%;}
+.num-btn{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;color:var(--text);font-family:var(--mono);font-size:1.2rem;padding:14px;cursor:pointer;transition:background .12s,border-color .12s,transform .08s,box-shadow .12s;}
+.num-btn:hover{background:rgba(255,255,255,.1);border-color:var(--border-h);box-shadow:0 0 14px rgba(255,255,255,.1);}
+.num-btn:active{transform:scale(.94);}
+.num-btn.del{font-size:.9rem;color:var(--muted);}
+.gate-error{color:#ff5c5c;font-size:.74rem;letter-spacing:1px;text-transform:uppercase;opacity:0;transition:opacity .3s;height:14px;}
+.gate-error.show{opacity:1;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.shake{animation:shake .4s ease;}
+@keyframes shake-modal{0%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-6px) scale(1.01)}40%{transform:translateY(6px) scale(0.99)}60%{transform:translateY(-4px) scale(1.01)}80%{transform:translateY(4px) scale(0.99)}}
+.shake-modal{animation:shake-modal .45s ease!important;}
+/* TOAST ERROR */
+#toast-error{position:fixed;bottom:68px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--red);color:#fff;font-family:var(--font);font-size:.78rem;font-weight:700;padding:10px 22px;border-radius:40px;z-index:101;opacity:0;transition:opacity .26s,transform .26s;box-shadow:0 4px 30px rgba(255,79,79,.45);white-space:nowrap;max-width:90vw;text-align:center;}
+#toast-error.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* SCAN LINE OVERLAY */
+#scanlines{position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.012) 2px,rgba(255,255,255,.012) 4px);}
+/* CORNER DECORATIONS */
+.corner-tl,.corner-tr,.corner-bl,.corner-br{position:fixed;width:36px;height:36px;pointer-events:none;z-index:3;}
+.corner-tl{top:14px;left:14px;border-top:2px solid rgba(255,255,255,.35);border-left:2px solid rgba(255,255,255,.35);}
+.corner-tr{top:14px;right:14px;border-top:2px solid rgba(255,255,255,.35);border-right:2px solid rgba(255,255,255,.35);}
+.corner-bl{bottom:14px;left:14px;border-bottom:2px solid rgba(255,255,255,.35);border-left:2px solid rgba(255,255,255,.35);}
+.corner-br{bottom:14px;right:14px;border-bottom:2px solid rgba(255,255,255,.35);border-right:2px solid rgba(255,255,255,.35);}
+
+/* GLITCH EFFECT ON TITLE */
+@keyframes glitch1{0%,100%{clip-path:inset(40% 0 61% 0)}20%{clip-path:inset(92% 0 1% 0)}40%{clip-path:inset(43% 0 1% 0)}60%{clip-path:inset(25% 0 58% 0)}80%{clip-path:inset(54% 0 7% 0)}}
+@keyframes glitch2{0%,100%{clip-path:inset(61% 0 1% 0)}20%{clip-path:inset(33% 0 30% 0)}40%{clip-path:inset(9% 0 72% 0)}60%{clip-path:inset(77% 0 2% 0)}80%{clip-path:inset(2% 0 78% 0)}}
+.glitch-wrap{position:relative;display:inline-block;}
+.glitch-wrap::before,.glitch-wrap::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;}
+.glitch-wrap::before{color:var(--cyan);text-shadow:2px 0 #ff0090;animation:glitch1 4s infinite linear alternate-reverse;opacity:.6;}
+.glitch-wrap::after{color:var(--red);text-shadow:-2px 0 #00ffe7;animation:glitch2 3.7s infinite linear alternate-reverse;opacity:.4;}
+
+/* NEON PULSE ON CARDS */
+@keyframes neonPulse{0%,100%{box-shadow:0 0 8px rgba(255,255,255,.12),inset 0 0 20px rgba(255,255,255,.02)}50%{box-shadow:0 0 22px rgba(255,255,255,.22),inset 0 0 30px rgba(255,255,255,.05)}}
+.card{animation:neonPulse 3s ease-in-out infinite;}
+.card:nth-child(2){animation-delay:.8s;}
+
+/* HOLOGRAPHIC SHINE ON MINI-CARDS */
+@keyframes holoShine{0%{background-position:200% center}100%{background-position:-200% center}}
+.mini-card.purple-card::after,.mini-card.cyan-card::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.06) 50%,transparent 60%);background-size:200% 100%;animation:holoShine 3s linear infinite;pointer-events:none;}
+
+/* MATRIX RAIN EFFECT on bg */
+#matrix-rain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;}
+
+/* STATUS BAR */
+.status-bar{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:8px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;font-family:var(--mono);font-size:.62rem;color:var(--muted);}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:statusPulse 1.5s ease-in-out infinite;flex-shrink:0;}
+@keyframes statusPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,255,255,.5)}50%{opacity:.7;box-shadow:0 0 0 5px rgba(255,255,255,0)}}
+.status-sep{color:rgba(255,255,255,.2);font-size:.9rem;}
+
+/* AURORA BG */
+#aurora{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.aurora-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.06;animation:auroraFloat 12s ease-in-out infinite;}
+.aurora-blob:nth-child(1){width:600px;height:400px;background:radial-gradient(circle,#ffffff,transparent);top:-100px;left:-100px;animation-delay:0s;}
+.aurora-blob:nth-child(2){width:500px;height:500px;background:radial-gradient(circle,#22d3ee,transparent);top:30%;right:-150px;animation-delay:-4s;}
+.aurora-blob:nth-child(3){width:400px;height:600px;background:radial-gradient(circle,#a78bfa,transparent);bottom:-100px;left:30%;animation-delay:-8s;}
+@keyframes auroraFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,30px) scale(.95)}}
+
+/* GRID PATTERN BG */
+#grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:60px 60px;}
+
+/* CARD VALUE COUNTER ANIMATION */
+@keyframes countUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.card-value{animation:countUp .4s ease both;}
+
+/* PROGRESS BAR ANIMATED GRADIENT */
+@keyframes progressShimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.li-progress-bar.purple{background:linear-gradient(90deg,#7c3aed,var(--purple),#7c3aed);background-size:200% 100%;animation:progressShimmer 2s linear infinite;}
+.li-progress-bar.cyan{background:linear-gradient(90deg,#0891b2,var(--cyan),#0891b2);background-size:200% 100%;animation:progressShimmer 2s linear infinite;}
+
+/* MODAL UPGRADE – glassmorphism */
+.modal{background:rgba(8,20,12,.95);border:1px solid rgba(255,255,255,.2);box-shadow:0 0 80px rgba(255,255,255,.1),inset 0 0 60px rgba(255,255,255,.02);}
+.modal-overlay{background:rgba(5,5,15,.9);backdrop-filter:blur(20px);}
+
+/* BUTTON HOVER PARTICLES */
+.act-btn{position:relative;overflow:hidden;}
+.act-btn::after{content:'';position:absolute;inset:-2px;border-radius:inherit;background:linear-gradient(45deg,transparent,rgba(255,255,255,.05),transparent);opacity:0;transition:opacity .3s;pointer-events:none;}
+.act-btn:hover::after{opacity:1;}
+
+/* INSUFFICIENT BALANCE HIGHLIGHT */
+.insufficient .inp-group input{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(255,79,79,.15)!important;}
+.balance-bar{height:3px;border-radius:2px;margin-top:6px;background:rgba(255,255,255,.06);overflow:hidden;position:relative;}
+.balance-bar-fill{height:100%;border-radius:2px;transition:width .5s ease,background .3s;}
+
+/* TYPING CURSOR ON TITLE */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.cursor{display:inline-block;width:2px;height:1em;background:var(--green);margin-left:2px;vertical-align:middle;animation:blink .8s step-end infinite;}
+
+/* HEXAGON DECORATORS */
+.hex-deco{position:fixed;pointer-events:none;z-index:0;opacity:.04;font-size:180px;color:var(--green);}
+.hex-deco.h1{top:5%;right:3%;transform:rotate(15deg);}
+.hex-deco.h2{bottom:10%;left:1%;transform:rotate(-20deg);}
+
+/* FLOATING LABEL INPUTS */
+.inp-group{position:relative;}
+.inp-group input:not(:placeholder-shown)+label,.inp-group input:focus+label{transform:translateY(-22px) scale(.8);color:var(--green);}
+
+
+/* ── DASHBOARD ── */
+#dashboard{position:relative;z-index:2;min-height:100vh;padding:34px 20px 80px;max-width:900px;margin:0 auto;opacity:0;transform:translateY(14px);transition:opacity .65s ease .15s,transform .65s ease .15s;}
+#dashboard.show{opacity:1;transform:translateY(0);}
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;}
+.dash-title{font-size:.88rem;font-weight:600;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;}
+.dash-time{font-family:var(--mono);font-size:.76rem;color:var(--green);letter-spacing:1px;padding:5px 14px;background:var(--green-glow);border:1px solid var(--border);border-radius:20px;}
+
+/* CARDS */
+.top-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;backdrop-filter:blur(12px);transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:-40px;right:-40px;width:110px;height:110px;background:radial-gradient(circle,rgba(255,255,255,.08) 0%,transparent 70%);pointer-events:none;}
+.card:hover{border-color:var(--border-h);box-shadow:0 0 26px rgba(255,255,255,.06);}
+.card-label{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;}
+.card-value{font-family:var(--mono);font-size:1.75rem;font-weight:600;color:var(--text);letter-spacing:-1px;transition:color .3s;}
+.card-value.green{color:var(--green);text-shadow:0 0 18px rgba(255,255,255,.3);}
+.card-value.red-val{color:var(--red);}
+.card-icon{position:absolute;bottom:16px;right:20px;font-size:1.6rem;opacity:.13;}
+
+/* MINI CARDS EMPRESTIMO/CREDITO */
+.mini-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.mini-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 20px;position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s;}
+.mini-card.purple-card{border-color:rgba(167,139,250,.2);}
+.mini-card.purple-card:hover{border-color:rgba(167,139,250,.5);box-shadow:0 0 20px rgba(167,139,250,.08);}
+.mini-card.cyan-card{border-color:rgba(34,211,238,.2);}
+.mini-card.cyan-card:hover{border-color:rgba(34,211,238,.5);box-shadow:0 0 20px rgba(34,211,238,.08);}
+.mini-card-label{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;}
+.mini-card-value{font-family:var(--mono);font-size:1.3rem;font-weight:600;}
+.mini-card-value.purple{color:var(--purple);}
+.mini-card-value.cyan{color:var(--cyan);}
+.mini-card-sub{font-size:.65rem;color:var(--muted);margin-top:3px;}
+.mini-card-icon{position:absolute;bottom:10px;right:14px;font-size:1.3rem;opacity:.12;}
+
+/* BOTÕES DE AÇÃO */
+.action-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
+.action-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:26px;}
+.act-btn{padding:13px 6px;background:transparent;border:1px solid var(--border);border-radius:14px;font-family:var(--font);font-size:.76rem;font-weight:600;letter-spacing:.3px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;flex-direction:column;transition:background .18s,border-color .18s,transform .08s,box-shadow .18s;}
+.act-btn .act-icon{font-size:1.1rem;}
+.act-btn:active{transform:scale(.96);}
+.act-btn.green-btn{border-color:var(--border-h);color:var(--green);}
+.act-btn.green-btn:hover{background:var(--green-glow);box-shadow:0 0 18px rgba(255,255,255,.1);}
+.act-btn.blue-btn{border-color:rgba(79,165,255,.35);color:#4fa5ff;}
+.act-btn.blue-btn:hover{background:rgba(79,165,255,.08);}
+.act-btn.red-btn{border-color:rgba(255,79,79,.35);color:var(--red);}
+.act-btn.red-btn:hover{background:var(--red-glow);}
+.act-btn.orange-btn{border-color:rgba(255,140,66,.35);color:var(--orange);}
+.act-btn.orange-btn:hover{background:var(--orange-glow);}
+.act-btn.purple-btn{border-color:rgba(167,139,250,.35);color:var(--purple);}
+.act-btn.purple-btn:hover{background:var(--purple-glow);}
+.act-btn.cyan-btn{border-color:rgba(34,211,238,.35);color:var(--cyan);}
+.act-btn.cyan-btn:hover{background:var(--cyan-glow);}
+
+/* PERÍODO TABS */
+.section-title{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px;}
+.section-title.mt{margin-top:22px;}
+.period-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.period-tab{padding:7px 16px;background:transparent;border:1px solid var(--border);border-radius:40px;color:var(--muted);font-family:var(--font);font-size:.75rem;cursor:pointer;transition:all .18s;}
+.period-tab:hover{border-color:var(--border-h);color:var(--text);}
+.period-tab.active{background:var(--green-glow);border-color:var(--border-h);color:var(--green);font-weight:600;}
+
+/* FILTRO DE DATA PERSONALIZADO */
+.custom-date-filter{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;}
+.custom-date-filter.visible{display:flex;}
+.date-inp{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:.72rem;padding:6px 10px;outline:none;transition:border-color .18s;}
+.date-inp:focus{border-color:var(--border-h);}
+.date-inp::-webkit-calendar-picker-indicator{filter:invert(1) sepia(1) saturate(5) hue-rotate(90deg);opacity:.5;cursor:pointer;}
+.date-sep{color:var(--muted);font-size:.72rem;}
+.date-apply-btn{padding:6px 14px;background:var(--green-glow);border:1px solid var(--border-h);border-radius:10px;color:var(--green);font-family:var(--font);font-size:.72rem;font-weight:600;cursor:pointer;transition:all .18s;}
+.date-apply-btn:hover{background:rgba(255,255,255,.2);}
+
+.period-panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:26px;display:none;}
+.period-panel.visible{display:block;}
+.pp-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+.pp-row:last-child{border-bottom:none;}
+.pp-key{font-size:.73rem;color:var(--muted);}
+.pp-val{font-family:var(--mono);font-size:.88rem;font-weight:600;}
+.pp-val.green{color:var(--green);}
+.pp-val.red{color:var(--red);}
+
+/* HISTÓRICO */
+.history-list{display:flex;flex-direction:column;gap:9px;margin-bottom:26px;max-height:360px;overflow-y:auto;}
+.history-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;transition:border-color .2s;}
+.history-item:hover{border-color:var(--border-h);}
+.hi-left{flex:1;min-width:0;}
+.hi-type{font-size:.62rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:3px;}
+.hi-type.sale{color:var(--green);}
+.hi-type.expense{color:var(--red);}
+.hi-type.deposit{color:#4fa5ff;}
+.hi-type.deduct{color:var(--orange);}
+.hi-type.loan{color:var(--purple);}
+.hi-type.credit{color:var(--cyan);}
+.hi-type.credit-pay{color:var(--cyan);}
+.hi-reason{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hi-date{font-size:.62rem;color:var(--muted);margin-top:2px;}
+.hi-right{text-align:right;flex-shrink:0;}
+.hi-amount{font-family:var(--mono);font-size:.9rem;font-weight:600;}
+.hi-amount.green{color:var(--green);}
+.hi-amount.red{color:var(--red);}
+.hi-amount.blue{color:#4fa5ff;}
+.hi-amount.orange{color:var(--orange);}
+.hi-amount.purple{color:var(--purple);}
+.hi-amount.cyan{color:var(--cyan);}
+.hi-profit{font-size:.68rem;color:var(--muted);margin-top:2px;}
+
+/* LISTA DE EMPRÉSTIMOS E CRÉDITOS */
+.loan-list,.credit-list{display:flex;flex-direction:column;gap:9px;margin-bottom:20px;}
+.loan-item,.credit-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;transition:border-color .2s;}
+.loan-item{border-left:3px solid rgba(167,139,250,.4);}
+.credit-item{border-left:3px solid rgba(34,211,238,.4);}
+.loan-item:hover{border-color:rgba(167,139,250,.4);}
+.credit-item:hover{border-color:rgba(34,211,238,.4);}
+.li-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.li-name{font-size:.84rem;font-weight:600;}
+.li-badge{font-size:.6rem;text-transform:uppercase;letter-spacing:1px;padding:3px 8px;border-radius:20px;}
+.li-badge.alert{background:rgba(255,79,79,.15);color:var(--red);border:1px solid rgba(255,79,79,.3);}
+.li-badge.ok{background:rgba(255,255,255,.1);color:var(--green);border:1px solid rgba(255,255,255,.2);}
+.li-badge.warn{background:rgba(255,140,66,.12);color:var(--orange);border:1px solid rgba(255,140,66,.25);}
+.li-progress{height:4px;background:rgba(255,255,255,.06);border-radius:2px;margin-bottom:8px;overflow:hidden;}
+.li-progress-bar{height:100%;border-radius:2px;transition:width .4s ease;}
+.li-progress-bar.purple{background:linear-gradient(90deg,#7c3aed,var(--purple));}
+.li-progress-bar.cyan{background:linear-gradient(90deg,#0891b2,var(--cyan));}
+.li-details{display:flex;gap:16px;flex-wrap:wrap;}
+.li-detail{display:flex;flex-direction:column;gap:2px;}
+.li-detail-label{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.li-detail-val{font-family:var(--mono);font-size:.78rem;font-weight:600;}
+.li-detail-val.purple{color:var(--purple);}
+.li-detail-val.cyan{color:var(--cyan);}
+.li-detail-val.red{color:var(--red);}
+.li-detail-val.green{color:var(--green);}
+.li-actions{display:flex;gap:8px;margin-top:10px;}
+.li-pay-btn{padding:6px 14px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--muted);font-family:var(--font);font-size:.7rem;cursor:pointer;transition:all .18s;}
+.li-pay-btn.purple-pay{border-color:rgba(167,139,250,.3);color:var(--purple);}
+.li-pay-btn.purple-pay:hover{background:var(--purple-glow);}
+.li-pay-btn.cyan-pay{border-color:rgba(34,211,238,.3);color:var(--cyan);}
+.li-pay-btn.cyan-pay:hover{background:var(--cyan-glow);}
+.li-del-btn{padding:6px 10px;background:transparent;border:1px solid rgba(255,79,79,.2);border-radius:9px;color:rgba(255,79,79,.5);font-family:var(--font);font-size:.7rem;cursor:pointer;transition:all .18s;margin-left:auto;}
+.li-del-btn:hover{background:var(--red-glow);border-color:var(--red);color:var(--red);}
+
+/* BOTÃO EXCLUIR HISTÓRICO */
+.del-btn{background:transparent;border:1px solid rgba(255,79,79,.2);border-radius:8px;color:rgba(255,79,79,.5);font-size:.7rem;padding:5px 9px;cursor:pointer;flex-shrink:0;transition:all .18s;white-space:nowrap;}
+.del-btn:hover{background:var(--red-glow);border-color:var(--red);color:var(--red);}
+
+/* CONFIRM MODAL */
+.confirm-modal-overlay{position:fixed;inset:0;background:rgba(5,5,15,.9);backdrop-filter:blur(8px);z-index:60;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.confirm-modal-overlay.open{opacity:1;pointer-events:all;}
+.confirm-modal{background:#0d1f12;border:1px solid rgba(255,79,79,.4);border-radius:20px;padding:32px;width:90%;max-width:320px;transform:scale(.95);transition:transform .25s;box-shadow:0 0 50px rgba(255,79,79,.1);text-align:center;}
+.confirm-modal-overlay.open .confirm-modal{transform:scale(1);}
+.confirm-modal h4{font-size:1rem;font-weight:600;margin-bottom:10px;}
+.confirm-modal p{font-size:.82rem;color:var(--muted);margin-bottom:22px;line-height:1.5;}
+.confirm-modal p strong{color:var(--text);}
+.confirm-btns{display:flex;gap:10px;}
+.confirm-btns button{flex:1;padding:12px;border-radius:11px;font-family:var(--font);font-size:.84rem;font-weight:600;cursor:pointer;transition:opacity .18s;}
+.confirm-cancel{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.confirm-cancel:hover{border-color:var(--border-h);}
+.confirm-delete{background:var(--red);border:none;color:#fff;}
+.confirm-delete:hover{opacity:.88;}
+
+/* ANOTAÇÕES */
+.notes-area{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;}
+.notes-area textarea{width:100%;background:transparent;border:none;color:var(--text);font-family:var(--font);font-size:.87rem;line-height:1.7;resize:none;outline:none;min-height:88px;}
+.notes-area textarea::placeholder{color:var(--muted);}
+
+/* MODALS GENÉRICOS */
+.modal-overlay{position:fixed;inset:0;background:rgba(5,5,15,.87);backdrop-filter:blur(8px);z-index:30;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .26s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#0a0a14;border:1px solid var(--border-h);border-radius:22px;padding:36px;width:90%;max-width:380px;transform:translateY(14px) scale(.97);transition:transform .26s;box-shadow:0 0 55px rgba(255,255,255,.08);max-height:90vh;overflow-y:auto;}
+.modal-overlay.open .modal{transform:translateY(0) scale(1);}
+.modal h3{font-size:1rem;font-weight:600;margin-bottom:20px;}
+.modal h3 .c-green{color:var(--green);}
+.modal h3 .c-blue{color:#4fa5ff;}
+.modal h3 .c-red{color:var(--red);}
+.modal h3 .c-orange{color:var(--orange);}
+.modal h3 .c-purple{color:var(--purple);}
+.modal h3 .c-cyan{color:var(--cyan);}
+.inp-group{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.inp-group label{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;}
+.inp-group input,.inp-group textarea,.inp-group select{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:var(--mono);font-size:1rem;padding:12px 14px;outline:none;transition:border-color .18s,box-shadow .18s;width:100%;}
+.inp-group select{cursor:pointer;-webkit-appearance:none;}
+.inp-group select option{background:#0a0a14;color:var(--text);}
+.inp-group textarea{font-family:var(--font);font-size:.86rem;resize:vertical;min-height:68px;}
+.inp-group input:focus,.inp-group textarea:focus,.inp-group select:focus{border-color:var(--border-h);box-shadow:0 0 0 3px rgba(255,255,255,.07);}
+.modal-btns{display:flex;gap:10px;margin-top:20px;}
+.btn-cancel{flex:1;padding:12px;background:transparent;border:1px solid var(--border);border-radius:11px;color:var(--muted);font-family:var(--font);font-size:.83rem;cursor:pointer;transition:border-color .18s;}
+.btn-cancel:hover{border-color:var(--border-h);}
+.btn-ok{flex:2;padding:12px;border:none;border-radius:11px;font-family:var(--font);font-size:.83rem;font-weight:700;cursor:pointer;transition:opacity .18s,box-shadow .18s;}
+.btn-ok.g{background:var(--green);color:#0a0a14;}
+.btn-ok.g:hover{opacity:.9;box-shadow:0 0 16px rgba(255,255,255,.3);}
+.btn-ok.b{background:#4fa5ff;color:#0a0a14;}
+.btn-ok.b:hover{opacity:.9;}
+.btn-ok.r{background:var(--red);color:#fff;}
+.btn-ok.r:hover{opacity:.9;}
+.btn-ok.o{background:var(--orange);color:#0a0a14;}
+.btn-ok.o:hover{opacity:.9;}
+.btn-ok.p{background:var(--purple);color:#0a0a14;}
+.btn-ok.p:hover{opacity:.9;}
+.btn-ok.c{background:var(--cyan);color:#0a0a14;}
+.btn-ok.c:hover{opacity:.9;}
+
+/* INFO BOX NO MODAL */
+.modal-info{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:.76rem;color:var(--muted);line-height:1.6;}
+.modal-info strong{color:var(--text);}
+.modal-info.warn{background:rgba(255,140,66,.06);border-color:rgba(255,140,66,.2);color:var(--orange);}
+.modal-info.info-purple{background:rgba(167,139,250,.06);border-color:rgba(167,139,250,.2);}
+.modal-info.info-cyan{background:rgba(34,211,238,.06);border-color:rgba(34,211,238,.2);}
+
+/* toggle switch */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.toggle-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.toggle{position:relative;width:42px;height:24px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;cursor:pointer;inset:0;background:rgba(255,255,255,.08);border:1px solid var(--border);border-radius:24px;transition:.3s;}
+.toggle-slider::before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;background:var(--muted);border-radius:50%;transition:.3s;}
+.toggle input:checked + .toggle-slider{background:rgba(255,255,255,.15);border-color:var(--border-h);}
+.toggle input:checked + .toggle-slider::before{background:var(--green);transform:translateX(18px);box-shadow:0 0 8px rgba(255,255,255,.5);}
+
+/* TABS SEÇÃO */
+.section-tabs{display:flex;gap:8px;margin-bottom:14px;}
+.section-tab{padding:7px 18px;background:transparent;border:1px solid var(--border);border-radius:40px;color:var(--muted);font-family:var(--font);font-size:.75rem;cursor:pointer;transition:all .18s;}
+.section-tab:hover{border-color:var(--border-h);color:var(--text);}
+.section-tab.active-purple{background:var(--purple-glow);border-color:rgba(167,139,250,.4);color:var(--purple);font-weight:600;}
+.section-tab.active-cyan{background:var(--cyan-glow);border-color:rgba(34,211,238,.4);color:var(--cyan);font-weight:600;}
+.section-content{display:none;}
+.section-content.visible{display:block;}
+
+/* TOAST */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--green);color:#0a0a14;font-family:var(--font);font-size:.78rem;font-weight:700;padding:10px 22px;border-radius:40px;z-index:100;opacity:0;transition:opacity .26s,transform .26s;box-shadow:0 4px 20px rgba(255,255,255,.25);white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@media(max-width:520px){
+  .top-cards,.mini-cards{grid-template-columns:1fr;}
+  .action-row{grid-template-columns:repeat(2,1fr);}
+  .action-row-2{grid-template-columns:1fr 1fr;}
+  .card-value{font-size:1.45rem;}
+  .gate-box{padding:32px 20px;}
+  .custom-date-filter{margin-left:0;width:100%;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+<div id="aurora"><div class="aurora-blob"></div><div class="aurora-blob"></div><div class="aurora-blob"></div></div>
+<div id="grid-bg"></div>
+<div id="scanlines"></div>
+<canvas id="matrix-rain"></canvas>
+<div class="corner-tl"></div><div class="corner-tr"></div><div class="corner-bl"></div><div class="corner-br"></div>
+<div class="hex-deco h1">⬡</div><div class="hex-deco h2">⬡</div>
+<div id="toast-error"></div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="gate">
+  <div class="gate-box">
+    <div class="login-greeting">Bem vindo<br><span>Arthur Martins</span></div>
+    <div class="gate-sub">Digite sua senha</div>
+    <div class="pin-row" id="pin-dots-login"></div>
+    <div class="numpad" id="numpad-login"></div>
+    <div class="gate-error" id="login-error">Senha incorreta</div>
+  </div>
+</div>
+
+<!-- LOCK -->
+<div id="lock-overlay" class="gate">
+  <div class="gate-box">
+    <div class="lock-icon">🔒</div>
+    <div class="gate-sub">Sessão bloqueada</div>
+    <div class="pin-row" id="pin-dots-lock"></div>
+    <div class="numpad" id="numpad-lock"></div>
+    <div class="gate-error" id="lock-error">Senha incorreta</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="dash-header">
+    <div class="dash-title"><span class="glitch-wrap" data-text="DASHBOARD">DASHBOARD</span><span class="cursor"></span></div>
+    <div class="dash-time" id="clock">00:00:00</div>
+  </div>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span>SISTEMA ATIVO</span>
+    <span class="status-sep">|</span>
+    <span id="status-entries">0 registros</span>
+    <span class="status-sep">|</span>
+    <span id="status-loans-count">0 empréstimos</span>
+    <span class="status-sep">|</span>
+    <span id="status-credits-count">0 créditos</span>
+    <span class="status-sep">|</span>
+    <span style="color:var(--green)">SEGURO ✓</span>
+  </div>
+
+  <!-- CARDS PRINCIPAIS -->
+  <div class="top-cards">
+    <div class="card">
+      <div class="card-label">Saldo Total</div>
+      <div class="card-value" id="val-total">R$ 0,00</div>
+      <div class="card-icon">💰</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Lucro Total</div>
+      <div class="card-value green" id="val-profit">R$ 0,00</div>
+      <div class="card-icon">📈</div>
+    </div>
+  </div>
+
+  <!-- MINI CARDS EMPRÉSTIMO E CRÉDITO -->
+  <div class="mini-cards">
+    <div class="mini-card purple-card">
+      <div class="mini-card-label">Empréstimos</div>
+      <div class="mini-card-value purple" id="val-loans">R$ 0,00</div>
+      <div class="mini-card-sub" id="val-loans-count">0 ativos</div>
+      <div class="mini-card-icon">🏦</div>
+    </div>
+    <div class="mini-card cyan-card">
+      <div class="mini-card-label">Crédito Devido</div>
+      <div class="mini-card-value cyan" id="val-credit">R$ 0,00</div>
+      <div class="mini-card-sub" id="val-credit-count">0 compras ativas</div>
+      <div class="mini-card-icon">💳</div>
+    </div>
+  </div>
+
+  <!-- BOTÕES PRINCIPAIS -->
+  <div class="action-row">
+    <button class="act-btn green-btn" onclick="openModal('sale')"><span class="act-icon">🛒</span>Venda</button>
+    <button class="act-btn blue-btn" onclick="openModal('deposit')"><span class="act-icon">＋</span>Saldo</button>
+    <button class="act-btn red-btn" onclick="openModal('expense')"><span class="act-icon">−</span>Gasto</button>
+    <button class="act-btn orange-btn" onclick="openModal('deduct')"><span class="act-icon">📉</span>− Lucro</button>
+  </div>
+  <div class="action-row-2">
+    <button class="act-btn purple-btn" onclick="openModal('loan')"><span class="act-icon">🏦</span>+ Empréstimo</button>
+    <button class="act-btn cyan-btn" onclick="openModal('credit')"><span class="act-icon">💳</span>+ Compra Crédito</button>
+  </div>
+
+  <!-- PERÍODO -->
+  <div class="section-title">Resumo por período</div>
+  <div class="period-tabs">
+    <button class="period-tab active" onclick="showPeriod('today',this)">Hoje</button>
+    <button class="period-tab" onclick="showPeriod('7',this)">7 Dias</button>
+    <button class="period-tab" onclick="showPeriod('30',this)">30 Dias</button>
+    <button class="period-tab" onclick="showPeriod('all',this)">Tudo</button>
+    <button class="period-tab" onclick="showPeriod('custom',this)">📅 Intervalo</button>
+    <div class="custom-date-filter" id="custom-date-filter">
+      <input type="date" class="date-inp" id="date-from">
+      <span class="date-sep">→</span>
+      <input type="date" class="date-inp" id="date-to">
+      <button class="date-apply-btn" onclick="applyCustomDate()">Ver</button>
+    </div>
+  </div>
+
+  <div class="period-panel visible" id="panel-today">
+    <div class="pp-row"><span class="pp-key">Lucro</span><span class="pp-val green" id="pt-profit">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Total vendido</span><span class="pp-val" id="pt-revenue">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Gastos</span><span class="pp-val red" id="pt-expense">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Depósitos</span><span class="pp-val" id="pt-deposit">R$ 0,00</span></div>
+  </div>
+  <div class="period-panel" id="panel-7">
+    <div class="pp-row"><span class="pp-key">Lucro</span><span class="pp-val green" id="p7-profit">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Total vendido</span><span class="pp-val" id="p7-revenue">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Gastos</span><span class="pp-val red" id="p7-expense">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Depósitos</span><span class="pp-val" id="p7-deposit">R$ 0,00</span></div>
+  </div>
+  <div class="period-panel" id="panel-30">
+    <div class="pp-row"><span class="pp-key">Lucro</span><span class="pp-val green" id="p30-profit">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Total vendido</span><span class="pp-val" id="p30-revenue">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Gastos</span><span class="pp-val red" id="p30-expense">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Depósitos</span><span class="pp-val" id="p30-deposit">R$ 0,00</span></div>
+  </div>
+  <div class="period-panel" id="panel-all">
+    <div class="pp-row"><span class="pp-key">Lucro</span><span class="pp-val green" id="pa-profit">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Total vendido</span><span class="pp-val" id="pa-revenue">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Gastos</span><span class="pp-val red" id="pa-expense">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Depósitos</span><span class="pp-val" id="pa-deposit">R$ 0,00</span></div>
+  </div>
+  <div class="period-panel" id="panel-custom">
+    <div class="pp-row"><span class="pp-key">Lucro</span><span class="pp-val green" id="pc-profit">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Total vendido</span><span class="pp-val" id="pc-revenue">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Gastos</span><span class="pp-val red" id="pc-expense">R$ 0,00</span></div>
+    <div class="pp-row"><span class="pp-key">Depósitos</span><span class="pp-val" id="pc-deposit">R$ 0,00</span></div>
+    <div class="pp-row" id="pc-range-row" style="display:none;"><span class="pp-key">Período</span><span class="pp-val" id="pc-range" style="font-size:.72rem;">—</span></div>
+  </div>
+
+  <!-- EMPRÉSTIMOS E CRÉDITO -->
+  <div class="section-title mt">Empréstimos &amp; Crédito</div>
+  <div class="section-tabs">
+    <button class="section-tab active-purple" onclick="showSection('loans',this,'active-purple')">🏦 Empréstimos</button>
+    <button class="section-tab" onclick="showSection('credits',this,'active-cyan')">💳 Crédito</button>
+  </div>
+
+  <div class="section-content visible" id="section-loans">
+    <div class="loan-list" id="loan-list"><div style="color:var(--muted);font-size:.8rem;padding:6px 0;">Nenhum empréstimo ativo.</div></div>
+  </div>
+  <div class="section-content" id="section-credits">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <span style="font-size:.68rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;">Compras parceladas</span>
+      <button class="date-apply-btn" onclick="openModal('creditpay')" style="color:var(--cyan);border-color:rgba(34,211,238,.3);background:rgba(34,211,238,.06);">💳 Pagar parcela</button>
+    </div>
+    <div class="credit-list" id="credit-list"><div style="color:var(--muted);font-size:.8rem;padding:6px 0;">Nenhuma compra no crédito.</div></div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="section-title mt">Histórico</div>
+  <div class="history-list" id="history-list"></div>
+
+  <!-- ANOTAÇÕES -->
+  <div class="section-title">Anotações</div>
+  <div class="notes-area">
+    <textarea id="notes-input" placeholder="Escreva algo aqui..."></textarea>
+  </div>
+</div>
+
+<!-- MODAL VENDA -->
+<div class="modal-overlay" id="modal-sale">
+  <div class="modal">
+    <h3>Nova <span class="c-green">Venda</span></h3>
+    <div class="inp-group"><label>Preço de custo (R$)</label><input type="number" id="s-cost" placeholder="250" min="0" step="0.01"></div>
+    <div class="inp-group"><label>Preço de venda (R$)</label><input type="number" id="s-sale" placeholder="350" min="0" step="0.01"></div>
+    <div class="inp-group"><label>Motivo / descrição</label><textarea id="s-reason" placeholder="Ex: Tênis Nike..."></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok g" onclick="addSale()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DEPÓSITO -->
+<div class="modal-overlay" id="modal-deposit">
+  <div class="modal">
+    <h3>Adicionar <span class="c-blue">Saldo</span></h3>
+    <div class="inp-group"><label>Valor (R$)</label><input type="number" id="d-amount" placeholder="500" min="0" step="0.01"></div>
+    <div class="inp-group"><label>Motivo</label><textarea id="d-reason" placeholder="Ex: Entrada de dinheiro..."></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok b" onclick="addDeposit()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GASTO -->
+<div class="modal-overlay" id="modal-expense">
+  <div class="modal">
+    <h3>Registrar <span class="c-red">Gasto</span></h3>
+    <div class="inp-group"><label>Valor (R$)</label><input type="number" id="e-amount" placeholder="100" min="0" step="0.01"></div>
+    <div class="inp-group"><label>Motivo do gasto</label><textarea id="e-reason" placeholder="Ex: Conta de luz..."></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok r" onclick="addExpense()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REMOVER LUCRO -->
+<div class="modal-overlay" id="modal-deduct">
+  <div class="modal">
+    <h3>Remover <span class="c-orange">Lucro</span></h3>
+    <div class="inp-group"><label>Valor a remover (R$)</label><input type="number" id="dc-amount" placeholder="50" min="0" step="0.01"></div>
+    <div class="inp-group"><label>Motivo</label><textarea id="dc-reason" placeholder="Ex: Estorno, correção..."></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok o" onclick="addDeduct()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EMPRÉSTIMO -->
+<div class="modal-overlay" id="modal-loan">
+  <div class="modal">
+    <h3>Novo <span class="c-purple">Empréstimo</span></h3>
+    <div class="inp-group"><label>Descrição / Nome</label><input type="text" id="l-name" placeholder="Ex: Empréstimo banco..."></div>
+    <div class="inp-group"><label>Valor emprestado (R$)</label><input type="number" id="l-amount" placeholder="1000" min="0" step="0.01"></div>
+    <div class="toggle-row">
+      <span class="toggle-label">Tem juros?</span>
+      <label class="toggle"><input type="checkbox" id="l-has-interest" onchange="toggleLoanInterest()"><span class="toggle-slider"></span></label>
+    </div>
+    <div id="l-interest-fields" style="display:none;">
+      <div class="inp-group"><label>Taxa de juros (% ao mês)</label><input type="number" id="l-interest-rate" placeholder="2.5" min="0" step="0.01"></div>
+    </div>
+    <div class="inp-group"><label>Data de início</label><input type="date" id="l-date"></div>
+    <div class="inp-group"><label>Prazo (meses)</label><input type="number" id="l-months" placeholder="12" min="1" step="1"></div>
+    <div class="modal-info info-purple" id="l-preview" style="display:none;"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok p" onclick="addLoan()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAR EMPRESTIMO -->
+<div class="modal-overlay" id="modal-loanpay">
+  <div class="modal">
+    <h3>Pagar <span class="c-purple">Empréstimo</span></h3>
+    <div class="modal-info info-purple" id="lp-info"></div>
+    <div class="inp-group"><label>Valor a pagar agora (R$)</label><input type="number" id="lp-amount" placeholder="0" min="0.01" step="0.01" oninput="onLoanAmountInput()"></div>
+    <div class="modal-info" id="lp-balance-info" style="display:none;"></div>
+    <div class="toggle-row" style="margin-bottom:0;">
+      <span class="toggle-label">Descontar do saldo total</span>
+      <label class="toggle"><input type="checkbox" id="lp-deduct-balance" checked onchange="onLoanAmountInput()"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok p" onclick="payLoan()">Confirmar Pagamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL COMPRA CRÉDITO -->
+<div class="modal-overlay" id="modal-credit">
+  <div class="modal">
+    <h3>Compra no <span class="c-cyan">Crédito</span></h3>
+    <div class="inp-group"><label>Descrição da compra</label><input type="text" id="cr-name" placeholder="Ex: Notebook Dell..."></div>
+    <div class="inp-group"><label>Valor total (R$)</label><input type="number" id="cr-amount" placeholder="2500" min="0" step="0.01" oninput="calcCreditPreview()"></div>
+    <div class="inp-group"><label>Parcelas</label><input type="number" id="cr-parcels" placeholder="12" min="1" step="1" oninput="calcCreditPreview()"></div>
+    <div class="toggle-row">
+      <span class="toggle-label">Tem juros?</span>
+      <label class="toggle"><input type="checkbox" id="cr-has-interest" onchange="toggleCreditInterest()"><span class="toggle-slider"></span></label>
+    </div>
+    <div id="cr-interest-fields" style="display:none;">
+      <div class="inp-group"><label>Juros (% ao mês)</label><input type="number" id="cr-interest-rate" placeholder="1.99" min="0" step="0.01" oninput="calcCreditPreview()"></div>
+    </div>
+    <div class="inp-group"><label>Data da compra</label><input type="date" id="cr-date"></div>
+    <div class="modal-info info-cyan" id="cr-preview" style="display:none;"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok c" onclick="addCredit()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAR PARCELA CRÉDITO -->
+<div class="modal-overlay" id="modal-creditpay">
+  <div class="modal">
+    <h3>Pagar <span class="c-cyan">Crédito</span></h3>
+    <div class="inp-group">
+      <label>Selecionar compra</label>
+      <select id="cp-select" onchange="onCreditPaySelect()"></select>
+    </div>
+    <div class="modal-info info-cyan" id="cp-info" style="display:none;"></div>
+    <div class="inp-group" id="cp-amount-group" style="display:none;"><label>Valor a pagar agora (R$)</label><input type="number" id="cp-amount" placeholder="0" min="0.01" step="0.01" oninput="onCreditAmountInput()"></div>
+    <div class="modal-info" id="cp-balance-info" style="display:none;"></div>
+    <div class="toggle-row" id="cp-deduct-row" style="display:none;margin-bottom:0;">
+      <span class="toggle-label">Descontar do saldo total</span>
+      <label class="toggle"><input type="checkbox" id="cp-deduct-balance" checked onchange="onCreditAmountInput()"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-ok c" onclick="payCreditInstallment()">Confirmar Pagamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUSÃO -->
+<div class="confirm-modal-overlay" id="confirm-overlay">
+  <div class="confirm-modal">
+    <h4>Excluir registro?</h4>
+    <p id="confirm-desc">Essa ação não pode ser desfeita.</p>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" onclick="closeConfirm()">Cancelar</button>
+      <button class="confirm-delete" onclick="confirmDelete()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── PARTICLES ──────────────────────────────────────────
+const canvas=document.getElementById('particles');
+const ctx=canvas.getContext('2d');
+let W,H,parts=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+function rand(a,b){return a+Math.random()*(b-a);}
+class P{
+  constructor(){this.reset();}
+  reset(){this.x=rand(0,W);this.y=rand(0,H);this.r=rand(.5,2.2);this.vx=rand(-.3,.3);this.vy=rand(-.6,-.15);this.life=0;this.maxLife=rand(120,300);this.a=0;}
+  update(){this.x+=this.vx;this.y+=this.vy;this.life++;const t=this.life/this.maxLife;this.a=t<.15?t/.15:t>.8?1-(t-.8)/.2:1;if(this.life>=this.maxLife||this.y<-10)this.reset();}
+  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${this.a*.55})`;ctx.fill();}
+}
+for(let i=0;i<120;i++){const p=new P();p.life=Math.random()*p.maxLife;parts.push(p);}
+let lt=0;
+function animate(ts){if(ts-lt<8.33){requestAnimationFrame(animate);return;}lt=ts;ctx.clearRect(0,0,W,H);parts.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animate);}
+requestAnimationFrame(animate);
+
+// ── NUMPAD ──────────────────────────────────────────────
+function buildNumpad(containerId,dotsId,onKey){
+  const dots=document.getElementById(dotsId);
+  for(let i=0;i<4;i++){const d=document.createElement('div');d.className='pin-dot';d.id=dotsId+'-'+i;dots.appendChild(d);}
+  const pad=document.getElementById(containerId);
+  ['1','2','3','4','5','6','7','8','9','del','0','ok'].forEach(k=>{
+    const btn=document.createElement('button');btn.className='num-btn'+(k==='del'?' del':'');
+    btn.textContent=k==='del'?'⌫':k==='ok'?'OK':k;
+    if(k==='ok')btn.style.color='var(--green)';
+    btn.onclick=()=>onKey(k);pad.appendChild(btn);
+  });
+}
+
+// ── PIN ────────────────────────────────────────────────
+const PASSWORD='8563';
+let unlocked=false;
+function makePinHandler(bufRef,dotPrefix,errorId,boxSelector,onSuccess){
+  let buf='';
+  function updateDots(){for(let i=0;i<4;i++)document.getElementById(dotPrefix+'-'+i).classList.toggle('filled',i<buf.length);}
+  function fail(){const box=document.querySelector(boxSelector);box.classList.add('shake');box.addEventListener('animationend',()=>box.classList.remove('shake'),{once:true});const err=document.getElementById(errorId);err.classList.add('show');buf='';updateDots();setTimeout(()=>err.classList.remove('show'),1800);}
+  function check(){if(buf===PASSWORD){buf='';updateDots();onSuccess();}else{fail();}}
+  return function(k){if(k==='del'){buf=buf.slice(0,-1);}else if(k==='ok'){check();return;}else{if(buf.length>=4)return;buf+=k;if(buf.length===4){check();return;}}updateDots();};
+}
+const loginHandler=makePinHandler(null,'pin-dots-login','login-error','#login-screen .gate-box',()=>{unlocked=true;document.getElementById('login-screen').classList.add('hide');document.getElementById('dashboard').classList.add('show');});
+const lockHandler=makePinHandler(null,'pin-dots-lock','lock-error','#lock-overlay .gate-box',()=>{document.getElementById('lock-overlay').classList.remove('active');});
+buildNumpad('numpad-login','pin-dots-login',loginHandler);
+buildNumpad('numpad-lock','pin-dots-lock',lockHandler);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&unlocked)document.getElementById('lock-overlay').classList.add('active');});
+document.addEventListener('keydown',e=>{
+  const lockOpen=document.getElementById('lock-overlay').classList.contains('active');
+  const fn=lockOpen?lockHandler:(!unlocked?loginHandler:null);
+  if(!fn)return;
+  if(/^[0-9]$/.test(e.key))fn(e.key);
+  else if(e.key==='Backspace')fn('del');
+  else if(e.key==='Enter')fn('ok');
+});
+
+// ── RELÓGIO ────────────────────────────────────────────
+function tick(){
+  const now=new Date();const brt=new Date(now.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));
+  const h=String(brt.getHours()).padStart(2,'0'),m=String(brt.getMinutes()).padStart(2,'0'),s=String(brt.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent=h+':'+m+':'+s;
+}
+tick();setInterval(tick,1000);
+
+// ── STORAGE ────────────────────────────────────────────
+function load(){try{return JSON.parse(localStorage.getItem('am_v2')||'[]');}catch{return [];}}
+function save(d){localStorage.setItem('am_v2',JSON.stringify(d));}
+function loadLoans(){try{return JSON.parse(localStorage.getItem('am_loans')||'[]');}catch{return [];}}
+function saveLoans(d){localStorage.setItem('am_loans',JSON.stringify(d));}
+function loadCredits(){try{return JSON.parse(localStorage.getItem('am_credits')||'[]');}catch{return [];}}
+function saveCredits(d){localStorage.setItem('am_credits',JSON.stringify(d));}
+
+// ── UTILS ───────────────────────────────────────────────
+function todayStrBRT(){
+  const now=new Date();const brt=new Date(now.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));
+  return brt.getFullYear()+'-'+String(brt.getMonth()+1).padStart(2,'0')+'-'+String(brt.getDate()).padStart(2,'0');
+}
+function brl(v){return 'R$ '+Math.abs(v).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function fmtDate(ts){
+  const d=new Date(new Date(ts).toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function fmtDateShort(str){if(!str)return '—';const[y,m,d]=str.split('-');return d+'/'+m+'/'+y;}
+function inRange(entry,days){
+  if(days===0)return true;
+  if(days==='today')return entry.date===todayStrBRT();
+  return entry.ts>=Date.now()-days*86400000;
+}
+function inCustomRange(entry,from,to){
+  if(!from&&!to)return true;
+  const d=entry.date;
+  if(from&&d<from)return false;
+  if(to&&d>to)return false;
+  return true;
+}
+
+// ── CALC PERIODO ───────────────────────────────────────
+function calcPeriod(entries,days){
+  return entries.filter(e=>inRange(e,days)).reduce((a,e)=>{
+    if(e.type==='sale'){a.revenue+=e.sale;a.profit+=e.profit;}
+    if(e.type==='expense')a.expense+=e.amount;
+    if(e.type==='deposit')a.deposit+=e.amount;
+    if(e.type==='deduct')a.profit-=e.amount;
+    return a;
+  },{revenue:0,profit:0,expense:0,deposit:0});
+}
+function calcPeriodCustom(entries,from,to){
+  return entries.filter(e=>inCustomRange(e,from,to)).reduce((a,e)=>{
+    if(e.type==='sale'){a.revenue+=e.sale;a.profit+=e.profit;}
+    if(e.type==='expense')a.expense+=e.amount;
+    if(e.type==='deposit')a.deposit+=e.amount;
+    if(e.type==='deduct')a.profit-=e.amount;
+    return a;
+  },{revenue:0,profit:0,expense:0,deposit:0});
+}
+function calcTotals(entries){
+  return entries.reduce((a,e)=>{
+    if(e.type==='sale'){a.total+=e.sale;a.profit+=e.profit;}
+    if(e.type==='expense')a.total-=e.amount;
+    if(e.type==='deposit')a.total+=e.amount;
+    if(e.type==='deduct'){a.profit-=e.amount;a.total-=e.amount;}
+    return a;
+  },{total:0,profit:0});
+}
+
+// ── JUROS EMPRÉSTIMO: atualiza saldo devedor a cada mês sem pagamento ──
+function updateLoansInterest(){
+  const loans=loadLoans();
+  const today=todayStrBRT();
+  let changed=false;
+  loans.forEach(loan=>{
+    if(loan.paid||!loan.interestRate)return;
+    // verifica quantos meses desde último update
+    const lastUpdate=loan.lastInterestUpdate||loan.date;
+    if(!lastUpdate)return;
+    const last=new Date(lastUpdate+'T00:00:00');
+    const now=new Date(today+'T00:00:00');
+    let months=0;
+    let d=new Date(last);
+    while(d<now){
+      d.setMonth(d.getMonth()+1);
+      if(d<=now)months++;
+    }
+    if(months>0){
+      for(let i=0;i<months;i++){
+        loan.currentAmount=loan.currentAmount*(1+loan.interestRate/100);
+      }
+      loan.lastInterestUpdate=today;
+      changed=true;
+    }
+  });
+  if(changed)saveLoans(loans);
+}
+
+// ── JUROS CRÉDITO: atualiza parcelas em atraso ──
+function updateCreditsInterest(){
+  const credits=loadCredits();
+  const today=todayStrBRT();
+  let changed=false;
+  credits.forEach(cr=>{
+    if(cr.paidParcels>=cr.totalParcels)return;
+    if(!cr.interestRate)return;
+    // Se passou o vencimento da parcela atual sem pagar, juros aumenta
+    const lastPay=cr.lastPayDate||cr.date;
+    if(!lastPay)return;
+    const last=new Date(lastPay+'T00:00:00');
+    const now=new Date(today+'T00:00:00');
+    let months=0;
+    let d=new Date(last);
+    while(d<now){
+      d.setMonth(d.getMonth()+1);
+      if(d<=now)months++;
+    }
+    // meses esperados de pagamento - meses pagos
+    const expectedPaid=Math.min(months,cr.totalParcels);
+    const overdue=expectedPaid-cr.paidParcels;
+    if(overdue>0&&cr.lastOverdueCheck!==today){
+      // Adiciona juros sobre o valor restante
+      const remaining=cr.totalParcels-cr.paidParcels;
+      const currentInstall=cr.currentInstallment||cr.installmentAmount;
+      cr.currentInstallment=currentInstall*(1+cr.interestRate/100);
+      cr.lastOverdueCheck=today;
+      changed=true;
+    }
+  });
+  if(changed)saveCredits(credits);
+}
+
+// ── REFRESH UI ─────────────────────────────────────────
+let customFrom='',customTo='';
+
+function refreshUI(){
+  updateLoansInterest();
+  updateCreditsInterest();
+  const data=load();
+  const totals=calcTotals(data);
+  document.getElementById('val-total').textContent=brl(totals.total);
+  document.getElementById('val-total').className='card-value'+(totals.total<0?' red-val':'');
+  document.getElementById('val-profit').textContent=brl(totals.profit);
+  document.getElementById('val-profit').className='card-value green'+(totals.profit<0?' red-val':'');
+
+  const periods=[{days:'today',pre:'pt'},{days:7,pre:'p7'},{days:30,pre:'p30'},{days:0,pre:'pa'}];
+  periods.forEach(({days,pre})=>{
+    const c=calcPeriod(data,days);
+    document.getElementById(pre+'-profit').textContent=brl(c.profit);
+    document.getElementById(pre+'-revenue').textContent=brl(c.revenue);
+    document.getElementById(pre+'-expense').textContent=brl(c.expense);
+    document.getElementById(pre+'-deposit').textContent=brl(c.deposit);
+  });
+
+  // Custom period
+  if(customFrom||customTo){
+    const cc=calcPeriodCustom(data,customFrom,customTo);
+    document.getElementById('pc-profit').textContent=brl(cc.profit);
+    document.getElementById('pc-revenue').textContent=brl(cc.revenue);
+    document.getElementById('pc-expense').textContent=brl(cc.expense);
+    document.getElementById('pc-deposit').textContent=brl(cc.deposit);
+    document.getElementById('pc-range-row').style.display='flex';
+    document.getElementById('pc-range').textContent=(customFrom?fmtDateShort(customFrom):'início')+' → '+(customTo?fmtDateShort(customTo):'hoje');
+  }
+
+  // Histórico
+  const hl=document.getElementById('history-list');
+  const sorted=[...data].sort((a,b)=>b.ts-a.ts).slice(0,60);
+  if(!sorted.length){hl.innerHTML='<div style="color:var(--muted);font-size:.8rem;padding:10px 0;">Nenhum registro ainda.</div>';} else {
+    hl.innerHTML=sorted.map(e=>{
+      const delBtn=`<button class="del-btn" onclick="askDelete(${e.ts})">✕</button>`;
+      if(e.type==='sale')return `<div class="history-item"><div class="hi-left"><div class="hi-type sale">Venda</div><div class="hi-reason">${e.reason||'—'}</div><div class="hi-date">${fmtDate(e.ts)}</div></div><div class="hi-right"><div class="hi-amount green">+${brl(e.sale)}</div><div class="hi-profit">Lucro +${brl(e.profit)}</div></div>${delBtn}</div>`;
+      if(e.type==='expense')return `<div class="history-item"><div class="hi-left"><div class="hi-type expense">Gasto</div><div class="hi-reason">${e.reason||'—'}</div><div class="hi-date">${fmtDate(e.ts)}</div></div><div class="hi-right"><div class="hi-amount red">−${brl(e.amount)}</div></div>${delBtn}</div>`;
+      if(e.type==='deposit')return `<div class="history-item"><div class="hi-left"><div class="hi-type deposit">Depósito</div><div class="hi-reason">${e.reason||'—'}</div><div class="hi-date">${fmtDate(e.ts)}</div></div><div class="hi-right"><div class="hi-amount blue">+${brl(e.amount)}</div></div>${delBtn}</div>`;
+      if(e.type==='deduct')return `<div class="history-item"><div class="hi-left"><div class="hi-type deduct">− Lucro</div><div class="hi-reason">${e.reason||'—'}</div><div class="hi-date">${fmtDate(e.ts)}</div></div><div class="hi-right"><div class="hi-amount orange">−${brl(e.amount)}</div></div>${delBtn}</div>`;
+      if(e.type==='loan-pay')return `<div class="history-item"><div class="hi-left"><div class="hi-type loan">Pgto Empréstimo</div><div class="hi-reason">${e.reason||'—'}</div><div class="hi-date">${fmtDate(e.ts)}</div></div><div class="hi-right"><div class="hi-amount purple">−${brl(e.amount)}</div></div>${delBtn}</div>`;
+      if(e.type==='credit-pay')return `<div class="history-item"><div class="hi-left"><div class="hi-type credit-pay">Pgto Crédito</div><div class="hi-reason">${e.reason||'—'}</div><div class="hi-date">${fmtDate(e.ts)}</div></div><div class="hi-right"><div class="hi-amount cyan">−${brl(e.amount)}</div></div>${delBtn}</div>`;
+      return '';
+    }).join('');
+  }
+
+  // Empréstimos
+  refreshLoans();
+  // Créditos
+  refreshCredits();
+}
+
+function refreshLoans(){
+  const loans=loadLoans();
+  const ll=document.getElementById('loan-list');
+  const active=loans.filter(l=>!l.paid);
+  const totalOwed=active.reduce((s,l)=>s+l.currentAmount,0);
+  document.getElementById('val-loans').textContent=brl(totalOwed);
+  document.getElementById('val-loans-count').textContent=active.length+' ativo'+(active.length!==1?'s':'');
+
+  if(!loans.length){ll.innerHTML='<div style="color:var(--muted);font-size:.8rem;padding:6px 0;">Nenhum empréstimo ativo.</div>';return;}
+  ll.innerHTML=loans.map(loan=>{
+    const paidAmt=loan.originalAmount-loan.currentAmount;
+    const pct=Math.min(100,Math.max(0,((loan.originalAmount-loan.currentAmount)/loan.originalAmount)*100));
+    const badge=loan.paid?'<span class="li-badge ok">Quitado</span>':loan.interestRate?'<span class="li-badge alert">Com juros</span>':'<span class="li-badge warn">Sem juros</span>';
+    return `<div class="loan-item">
+      <div class="li-top"><div class="li-name">${loan.name}</div>${badge}</div>
+      <div class="li-progress"><div class="li-progress-bar purple" style="width:${loan.paid?100:pct}%"></div></div>
+      <div class="li-details">
+        <div class="li-detail"><div class="li-detail-label">Valor original</div><div class="li-detail-val">${brl(loan.originalAmount)}</div></div>
+        <div class="li-detail"><div class="li-detail-label">Saldo devedor</div><div class="li-detail-val ${loan.paid?'green':'purple'}">${loan.paid?'Quitado':brl(loan.currentAmount)}</div></div>
+        ${loan.interestRate?`<div class="li-detail"><div class="li-detail-label">Juros/mês</div><div class="li-detail-val red">${loan.interestRate}%</div></div>`:''}
+        <div class="li-detail"><div class="li-detail-label">Início</div><div class="li-detail-val">${fmtDateShort(loan.date)}</div></div>
+      </div>
+      ${!loan.paid?`<div class="li-actions"><button class="li-pay-btn purple-pay" onclick="openLoanPay(${loan.id})">💸 Pagar</button><button class="li-del-btn" onclick="deleteLoan(${loan.id})">✕</button></div>`:'<div class="li-actions"><button class="li-del-btn" onclick="deleteLoan('+loan.id+')">✕ Remover</button></div>'}
+    </div>`;
+  }).join('');
+}
+
+function refreshCredits(){
+  const credits=loadCredits();
+  const cl=document.getElementById('credit-list');
+  const active=credits.filter(c=>c.paidParcels<c.totalParcels);
+  const totalDue=active.reduce((s,c)=>{
+    const install=c.currentInstallment||c.installmentAmount;
+    return s+install*(c.totalParcels-c.paidParcels);
+  },0);
+  document.getElementById('val-credit').textContent=brl(totalDue);
+  document.getElementById('val-credit-count').textContent=active.length+' compra'+(active.length!==1?'s':'')+' ativa'+(active.length!==1?'s':'');
+
+  if(!credits.length){cl.innerHTML='<div style="color:var(--muted);font-size:.8rem;padding:6px 0;">Nenhuma compra no crédito.</div>';return;}
+  cl.innerHTML=credits.map(cr=>{
+    const pct=Math.min(100,(cr.paidParcels/cr.totalParcels)*100);
+    const install=cr.currentInstallment||cr.installmentAmount;
+    const remaining=cr.totalParcels-cr.paidParcels;
+    const done=cr.paidParcels>=cr.totalParcels;
+    const badge=done?'<span class="li-badge ok">Quitado</span>':cr.interestRate?'<span class="li-badge alert">Com juros</span>':'<span class="li-badge warn">Sem juros</span>';
+    return `<div class="credit-item">
+      <div class="li-top"><div class="li-name">${cr.name}</div>${badge}</div>
+      <div class="li-progress"><div class="li-progress-bar cyan" style="width:${pct}%"></div></div>
+      <div class="li-details">
+        <div class="li-detail"><div class="li-detail-label">Total</div><div class="li-detail-val">${brl(cr.totalAmount)}</div></div>
+        <div class="li-detail"><div class="li-detail-label">Parcela</div><div class="li-detail-val cyan">${brl(install)}</div></div>
+        <div class="li-detail"><div class="li-detail-label">Pagas/Total</div><div class="li-detail-val">${cr.paidParcels}/${cr.totalParcels}</div></div>
+        ${cr.interestRate?`<div class="li-detail"><div class="li-detail-label">Juros/mês</div><div class="li-detail-val red">${cr.interestRate}%</div></div>`:''}
+        <div class="li-detail"><div class="li-detail-label">Restante</div><div class="li-detail-val ${done?'green':'cyan'}">${done?'Quitado':brl(install*remaining)}</div></div>
+      </div>
+      ${!done?`<div class="li-actions"><button class="li-pay-btn cyan-pay" onclick="openCreditPay(${cr.id})">💳 Pagar parcela</button><button class="li-del-btn" onclick="deleteCredit(${cr.id})">✕</button></div>`:'<div class="li-actions"><button class="li-del-btn" onclick="deleteCredit('+cr.id+')">✕ Remover</button></div>'}
+    </div>`;
+  }).join('');
+}
+
+// ── PERÍODO TABS ───────────────────────────────────────
+function showPeriod(key,btn){
+  document.querySelectorAll('.period-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.period-panel').forEach(p=>p.classList.remove('visible'));
+  document.getElementById('panel-'+key).classList.add('visible');
+  const cdf=document.getElementById('custom-date-filter');
+  if(key==='custom'){cdf.classList.add('visible');}else{cdf.classList.remove('visible');}
+}
+
+function applyCustomDate(){
+  customFrom=document.getElementById('date-from').value;
+  customTo=document.getElementById('date-to').value;
+  refreshUI();
+  showToast('Período aplicado!');
+}
+
+// ── SECTION TABS ───────────────────────────────────────
+function showSection(key,btn,activeClass){
+  document.querySelectorAll('.section-tab').forEach(t=>{t.classList.remove('active-purple');t.classList.remove('active-cyan');});
+  btn.classList.add(activeClass);
+  document.querySelectorAll('.section-content').forEach(c=>c.classList.remove('visible'));
+  document.getElementById('section-'+key).classList.add('visible');
+}
+
+// ── MODALS ─────────────────────────────────────────────
+function openModal(type){
+  closeModals();
+  // preenche data padrão
+  const today=todayStrBRT();
+  if(type==='loan'){document.getElementById('l-date').value=today;calcLoanPreview();}
+  if(type==='credit'){document.getElementById('cr-date').value=today;document.getElementById('cr-preview').style.display='none';}
+  if(type==='creditpay'){populateCreditSelect();}
+  document.getElementById('modal-'+type).classList.add('open');
+  const firstInput=document.querySelector('#modal-'+type+' input');
+  if(firstInput)setTimeout(()=>firstInput.focus(),180);
+}
+function closeModals(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',function(e){if(e.target===this)closeModals();}));
+
+// ── VENDA / DEPOSITO / GASTO / DEDUCT ──────────────────
+function addSale(){
+  const cost=parseFloat(document.getElementById('s-cost').value);
+  const sale=parseFloat(document.getElementById('s-sale').value);
+  const reason=document.getElementById('s-reason').value.trim();
+  if(isNaN(cost)||isNaN(sale)||cost<0||sale<0){showToast('Preencha custo e venda!');return;}
+  const profit=sale-cost;
+  const data=load();
+  data.push({type:'sale',cost,sale,profit,reason,date:todayStrBRT(),ts:Date.now()});
+  save(data);refreshUI();closeModals();showToast('✓ Venda +'+brl(sale)+' — Lucro +'+brl(profit));
+}
+function addDeposit(){
+  const amount=parseFloat(document.getElementById('d-amount').value);
+  const reason=document.getElementById('d-reason').value.trim();
+  if(isNaN(amount)||amount<=0){showToast('Informe um valor válido!');return;}
+  const data=load();
+  data.push({type:'deposit',amount,reason,date:todayStrBRT(),ts:Date.now()});
+  save(data);refreshUI();closeModals();showToast('✓ Saldo +'+brl(amount)+' adicionado');
+}
+function addExpense(){
+  const amount=parseFloat(document.getElementById('e-amount').value);
+  const reason=document.getElementById('e-reason').value.trim();
+  if(isNaN(amount)||amount<=0){showToast('Informe um valor válido!');return;}
+  const data=load();
+  data.push({type:'expense',amount,reason,date:todayStrBRT(),ts:Date.now()});
+  save(data);refreshUI();closeModals();showToast('✓ Gasto −'+brl(amount)+' registrado');
+}
+function addDeduct(){
+  const amount=parseFloat(document.getElementById('dc-amount').value);
+  const reason=document.getElementById('dc-reason').value.trim();
+  if(isNaN(amount)||amount<=0){showToast('Informe um valor válido!');return;}
+  const data=load();
+  data.push({type:'deduct',amount,reason,date:todayStrBRT(),ts:Date.now()});
+  save(data);refreshUI();closeModals();showToast('✓ Lucro −'+brl(amount)+' removido');
+}
+
+// ── EMPRÉSTIMO ─────────────────────────────────────────
+function toggleLoanInterest(){
+  const has=document.getElementById('l-has-interest').checked;
+  document.getElementById('l-interest-fields').style.display=has?'block':'none';
+  calcLoanPreview();
+}
+function calcLoanPreview(){
+  const amount=parseFloat(document.getElementById('l-amount').value)||0;
+  const rate=parseFloat(document.getElementById('l-interest-rate').value)||0;
+  const months=parseInt(document.getElementById('l-months').value)||0;
+  const has=document.getElementById('l-has-interest').checked;
+  const preview=document.getElementById('l-preview');
+  if(amount<=0){preview.style.display='none';return;}
+  preview.style.display='block';
+  if(!has){
+    preview.innerHTML=`<strong>Sem juros:</strong> Valor fixo de <strong>${brl(amount)}</strong> para quitar.`;
+  } else if(rate>0&&months>0){
+    const total=amount*Math.pow(1+rate/100,months);
+    const monthly=total/months;
+    preview.innerHTML=`<strong>Com ${rate}% a.m.:</strong> Total a pagar em ${months} meses: <strong>${brl(total)}</strong><br>Parcela estimada: <strong>${brl(monthly)}/mês</strong>`;
+  } else {
+    preview.innerHTML='Preencha a taxa e prazo para ver a estimativa.';
+  }
+}
+function addLoan(){
+  const name=document.getElementById('l-name').value.trim();
+  const amount=parseFloat(document.getElementById('l-amount').value);
+  const hasInterest=document.getElementById('l-has-interest').checked;
+  const rate=hasInterest?parseFloat(document.getElementById('l-interest-rate').value)||0:0;
+  const date=document.getElementById('l-date').value||todayStrBRT();
+  const months=parseInt(document.getElementById('l-months').value)||0;
+  if(!name||isNaN(amount)||amount<=0){showToast('Preencha nome e valor!');return;}
+  const loans=loadLoans();
+  loans.push({id:Date.now(),name,originalAmount:amount,currentAmount:amount,interestRate:rate,date,months,paid:false,paidAmount:0,lastInterestUpdate:date});
+  saveLoans(loans);refreshUI();closeModals();showToast('🏦 Empréstimo adicionado!');
+}
+let currentLoanPayId=null;
+function openLoanPay(id){
+  const loans=loadLoans();
+  const loan=loans.find(l=>l.id===id);
+  if(!loan)return;
+  currentLoanPayId=id;
+  const totals=calcTotals(load());
+  document.getElementById('lp-info').innerHTML=
+    `<strong>${loan.name}</strong><br>`+
+    `Saldo devedor: <strong style="color:var(--purple)">${brl(loan.currentAmount)}</strong>`+
+    (loan.interestRate?`<br>Juros: ${loan.interestRate}% ao mês`:'')+
+    `<br>Seu saldo atual: <strong style="color:var(--green)">${brl(totals.total)}</strong>`;
+  document.getElementById('lp-amount').value=loan.currentAmount.toFixed(2);
+  document.getElementById('lp-deduct-balance').checked=true;
+  onLoanAmountInput();
+  closeModals();
+  document.getElementById('modal-loanpay').classList.add('open');
+}
+function onLoanAmountInput(){
+  const amount=parseFloat(document.getElementById('lp-amount').value)||0;
+  const deduct=document.getElementById('lp-deduct-balance').checked;
+  const bi=document.getElementById('lp-balance-info');
+  if(amount<=0){bi.style.display='none';return;}
+  const totals=calcTotals(load());
+  const after=totals.total-amount;
+  bi.style.display='block';
+  bi.className='modal-info'+(deduct?(after<0?' warn':''):'');
+  if(deduct){
+    bi.innerHTML=`Saldo após pagamento: <strong style="color:${after<0?'var(--red)':'var(--green)'}">${after<0?'−':''}${brl(after)}</strong>`+
+      (after<0?`<br>⚠️ Saldo insuficiente para esse valor`:'');
+  } else {
+    bi.innerHTML=`<strong>Sem desconto no saldo</strong> — apenas registra o pagamento.`;
+  }
+}
+function payLoan(){
+  const amount=parseFloat(document.getElementById('lp-amount').value);
+  if(isNaN(amount)||amount<=0){showToastError('⚠️ Informe um valor válido!');return;}
+  const deduct=document.getElementById('lp-deduct-balance').checked;
+  if(deduct){
+    const totals=calcTotals(load());
+    if(totals.total<amount){
+      showToastError('🚫 Saldo insuficiente! Você tem '+brl(totals.total)+' mas precisa de '+brl(amount));
+      document.getElementById('modal-loanpay').classList.add('shake-modal');
+      setTimeout(()=>document.getElementById('modal-loanpay').classList.remove('shake-modal'),500);
+      return;
+    }
+  }
+  const loans=loadLoans();
+  const loan=loans.find(l=>l.id===currentLoanPayId);
+  if(!loan)return;
+  loan.currentAmount=Math.max(0,loan.currentAmount-amount);
+  if(loan.currentAmount<=0.01){loan.paid=true;loan.currentAmount=0;}
+  saveLoans(loans);
+  const data=load();
+  if(deduct){
+    data.push({type:'expense',amount,reason:'Pgto empréstimo: '+loan.name,date:todayStrBRT(),ts:Date.now()});
+  } else {
+    data.push({type:'loan-pay',amount,reason:'Pgto: '+loan.name,date:todayStrBRT(),ts:Date.now()});
+  }
+  save(data);
+  refreshUI();closeModals();
+  showToast('💸 '+brl(amount)+' pago'+(deduct?' — descontado do saldo':'')+(loan.paid?' — Quitado! 🎉':''));
+}
+function deleteLoan(id){
+  const loans=loadLoans().filter(l=>l.id!==id);
+  saveLoans(loans);refreshUI();showToast('Empréstimo removido');
+}
+
+// ── CRÉDITO ─────────────────────────────────────────────
+function toggleCreditInterest(){
+  const has=document.getElementById('cr-has-interest').checked;
+  document.getElementById('cr-interest-fields').style.display=has?'block':'none';
+  calcCreditPreview();
+}
+function calcCreditPreview(){
+  const amount=parseFloat(document.getElementById('cr-amount').value)||0;
+  const parcels=parseInt(document.getElementById('cr-parcels').value)||0;
+  const has=document.getElementById('cr-has-interest').checked;
+  const rate=has?parseFloat(document.getElementById('cr-interest-rate').value)||0:0;
+  const preview=document.getElementById('cr-preview');
+  if(amount<=0||parcels<=0){preview.style.display='none';return;}
+  preview.style.display='block';
+  if(!has||rate===0){
+    const install=amount/parcels;
+    preview.innerHTML=`<strong>Sem juros:</strong> ${parcels}x de <strong>${brl(install)}</strong> = ${brl(amount)} total`;
+  } else {
+    // juros compostos: PMT = PV * [r(1+r)^n] / [(1+r)^n - 1]
+    const r=rate/100;
+    const pmt=amount*(r*Math.pow(1+r,parcels))/(Math.pow(1+r,parcels)-1);
+    const total=pmt*parcels;
+    preview.innerHTML=`<strong>Com ${rate}% a.m.:</strong> ${parcels}x de <strong>${brl(pmt)}</strong><br>Total: <strong>${brl(total)}</strong> (juros: ${brl(total-amount)})`;
+  }
+}
+function addCredit(){
+  const name=document.getElementById('cr-name').value.trim();
+  const amount=parseFloat(document.getElementById('cr-amount').value);
+  const parcels=parseInt(document.getElementById('cr-parcels').value)||1;
+  const hasInterest=document.getElementById('cr-has-interest').checked;
+  const rate=hasInterest?parseFloat(document.getElementById('cr-interest-rate').value)||0:0;
+  const date=document.getElementById('cr-date').value||todayStrBRT();
+  if(!name||isNaN(amount)||amount<=0){showToast('Preencha nome e valor!');return;}
+  let installment;
+  let totalAmount;
+  if(!hasInterest||rate===0){
+    installment=amount/parcels;
+    totalAmount=amount;
+  } else {
+    const r=rate/100;
+    installment=amount*(r*Math.pow(1+r,parcels))/(Math.pow(1+r,parcels)-1);
+    totalAmount=installment*parcels;
+  }
+  const credits=loadCredits();
+  credits.push({id:Date.now(),name,originalAmount:amount,totalAmount,installmentAmount:installment,currentInstallment:installment,totalParcels:parcels,paidParcels:0,interestRate:rate,date,lastPayDate:date});
+  saveCredits(credits);refreshUI();closeModals();
+  showToast('💳 Compra no crédito adicionada!');
+}
+
+let currentCreditPayId=null;
+function populateCreditSelect(){
+  const credits=loadCredits().filter(c=>c.paidParcels<c.totalParcels);
+  const sel=document.getElementById('cp-select');
+  sel.innerHTML='<option value="">— Selecione —</option>'+credits.map(c=>`<option value="${c.id}">${c.name} (${c.paidParcels}/${c.totalParcels})</option>`).join('');
+  document.getElementById('cp-info').style.display='none';
+  document.getElementById('cp-amount-group').style.display='none';
+  document.getElementById('cp-deduct-row').style.display='none';
+  document.getElementById('cp-balance-info').style.display='none';
+}
+function onCreditPaySelect(){
+  const id=parseInt(document.getElementById('cp-select').value);
+  const info=document.getElementById('cp-info');
+  const amtGroup=document.getElementById('cp-amount-group');
+  const deductRow=document.getElementById('cp-deduct-row');
+  if(!id){info.style.display='none';amtGroup.style.display='none';deductRow.style.display='none';return;}
+  const credits=loadCredits();
+  const cr=credits.find(c=>c.id===id);
+  if(!cr){info.style.display='none';return;}
+  const install=cr.currentInstallment||cr.installmentAmount;
+  const remaining=cr.totalParcels-cr.paidParcels;
+  const totals=calcTotals(load());
+  info.style.display='block';
+  info.innerHTML=
+    `<strong>${cr.name}</strong><br>`+
+    `Parcela: <strong style="color:var(--cyan)">${brl(install)}</strong> (${cr.paidParcels+1}ª de ${cr.totalParcels})<br>`+
+    `Restante após pagamento: ${remaining-1} parcela(s) — ${brl(install*(remaining-1))}`+
+    (cr.interestRate?`<br>⚠️ Juros: ${cr.interestRate}% a.m.`:'')+
+    `<br>Seu saldo atual: <strong style="color:var(--green)">${brl(totals.total)}</strong>`;
+  amtGroup.style.display='flex';
+  deductRow.style.display='flex';
+  document.getElementById('cp-amount').value=install.toFixed(2);
+  document.getElementById('cp-deduct-balance').checked=true;
+  currentCreditPayId=id;
+  onCreditAmountInput();
+}
+function onCreditAmountInput(){
+  const amount=parseFloat(document.getElementById('cp-amount').value)||0;
+  const deduct=document.getElementById('cp-deduct-balance').checked;
+  const bi=document.getElementById('cp-balance-info');
+  if(amount<=0){bi.style.display='none';return;}
+  const totals=calcTotals(load());
+  const after=totals.total-amount;
+  bi.style.display='block';
+  bi.className='modal-info'+(deduct&&after<0?' warn':'');
+  if(deduct){
+    bi.innerHTML=`Saldo após pagamento: <strong style="color:${after<0?'var(--red)':'var(--green)'}">${after<0?'−':''}${brl(after)}</strong>`+
+      (after<0?`<br>⚠️ Saldo insuficiente`:'');
+  } else {
+    bi.innerHTML=`<strong>Sem desconto no saldo</strong> — apenas registra o pagamento.`;
+  }
+}
+function openCreditPay(id){
+  openModal('creditpay');
+  setTimeout(()=>{
+    document.getElementById('cp-select').value=id;
+    onCreditPaySelect();
+  },100);
+}
+function payCreditInstallment(){
+  const id=parseInt(document.getElementById('cp-select').value)||currentCreditPayId;
+  if(!id){showToastError('⚠️ Selecione uma compra!');return;}
+  const amountPaid=parseFloat(document.getElementById('cp-amount').value);
+  if(isNaN(amountPaid)||amountPaid<=0){showToastError('⚠️ Informe o valor da parcela!');return;}
+  const deduct=document.getElementById('cp-deduct-balance').checked;
+  if(deduct){
+    const totals=calcTotals(load());
+    if(totals.total<amountPaid){
+      showToastError('🚫 Saldo insuficiente! Você tem '+brl(totals.total)+' mas precisa de '+brl(amountPaid));
+      document.getElementById('modal-creditpay').classList.add('shake-modal');
+      setTimeout(()=>document.getElementById('modal-creditpay').classList.remove('shake-modal'),500);
+      return;
+    }
+  }
+  const credits=loadCredits();
+  const cr=credits.find(c=>c.id===id);
+  if(!cr){return;}
+  if(cr.paidParcels>=cr.totalParcels){showToastError('✅ Todas as parcelas já foram pagas!');return;}
+  const install=cr.currentInstallment||cr.installmentAmount;
+  cr.paidParcels++;
+  cr.lastPayDate=todayStrBRT();
+  cr.currentInstallment=cr.installmentAmount;
+  saveCredits(credits);
+  const data=load();
+  if(deduct){
+    data.push({type:'expense',amount:amountPaid,reason:'Parcela '+cr.paidParcels+'/'+cr.totalParcels+': '+cr.name,date:todayStrBRT(),ts:Date.now()});
+  } else {
+    data.push({type:'credit-pay',amount:amountPaid,reason:'Parcela '+cr.paidParcels+'/'+cr.totalParcels+': '+cr.name,date:todayStrBRT(),ts:Date.now()});
+  }
+  save(data);
+  const done=cr.paidParcels>=cr.totalParcels;
+  refreshUI();closeModals();
+  showToast('💳 Parcela '+cr.paidParcels+'/'+cr.totalParcels+' paga'+(deduct?' — descontado do saldo':'')+(done?' 🎉 Quitado!':''));
+}
+
+function deleteCredit(id){
+  const credits=loadCredits().filter(c=>c.id!==id);
+  saveCredits(credits);refreshUI();showToast('Compra removida');
+}
+
+// ── EXCLUIR HISTÓRICO ─────────────────────────────────
+let pendingDeleteTs=null;
+function askDelete(ts){
+  pendingDeleteTs=ts;
+  const data=load();
+  const entry=data.find(e=>e.ts===ts);
+  if(!entry)return;
+  const typeMap={sale:'Venda',expense:'Gasto',deposit:'Depósito',deduct:'Remoção de Lucro','loan-pay':'Pagamento Empréstimo','credit-pay':'Pagamento Crédito'};
+  const amtText=entry.type==='sale'?brl(entry.sale):brl(entry.amount);
+  document.getElementById('confirm-desc').innerHTML='<strong>'+(typeMap[entry.type]||entry.type)+'</strong> de <strong>'+amtText+'</strong>'+(entry.reason?' — '+entry.reason:'')+'<br><br>Essa ação não pode ser desfeita.';
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm(){pendingDeleteTs=null;document.getElementById('confirm-overlay').classList.remove('open');}
+function confirmDelete(){
+  if(!pendingDeleteTs)return;
+  const data=load().filter(e=>e.ts!==pendingDeleteTs);
+  save(data);refreshUI();closeConfirm();showToast('Registro excluído');
+}
+document.getElementById('confirm-overlay').addEventListener('click',function(e){if(e.target===this)closeConfirm();});
+
+// ── TOAST ──────────────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function showToastError(msg){
+  const t=document.getElementById('toast-error');
+  if(!t)return;
+  t.textContent=msg;t.classList.add('show');
+  // vibrate on mobile
+  if(navigator.vibrate)navigator.vibrate([80,30,80]);
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ── MATRIX RAIN ────────────────────────────────────────
+(function(){
+  const mc=document.getElementById('matrix-rain');
+  if(!mc)return;
+  const mx=mc.getContext('2d');
+  function mResize(){mc.width=window.innerWidth;mc.height=window.innerHeight;}
+  mResize();window.addEventListener('resize',mResize);
+  const chars='01アイウエオカキクケコ∑∇∆⊕⊗∞≈≠≤≥←→↑↓◆◇○●'.split('');
+  const cols=Math.floor(mc.width/18);
+  const drops=Array(cols).fill(0);
+  setInterval(()=>{
+    mx.fillStyle='rgba(5,5,15,.05)';mx.fillRect(0,0,mc.width,mc.height);
+    mx.fillStyle='rgba(255,255,255,.7)';mx.font='12px monospace';
+    drops.forEach((y,i)=>{
+      const c=chars[Math.floor(Math.random()*chars.length)];
+      mx.fillText(c,i*18,y*18);
+      if(y*18>mc.height&&Math.random()>.975)drops[i]=0;
+      drops[i]++;
+    });
+  },80);
+})();
+
+
+// ── ANOTAÇÕES ──────────────────────────────────────────
+const notesEl=document.getElementById('notes-input');
+notesEl.value=localStorage.getItem('am_notes')||'';
+notesEl.addEventListener('input',()=>localStorage.setItem('am_notes',notesEl.value));
+
+// Init modal inputs
+['l-amount','l-interest-rate','l-months'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.addEventListener('input',calcLoanPreview);
+});
+
+refreshUI();
+
+// ── UPDATE STATUS BAR ──────────────────────────────────
+const _origRefreshUI=refreshUI;
+refreshUI=function(){
+  _origRefreshUI();
+  const d=load();const lns=loadLoans();const crs=loadCredits();
+  const se=document.getElementById('status-entries');
+  const sl=document.getElementById('status-loans-count');
+  const sc=document.getElementById('status-credits-count');
+  if(se)se.textContent=d.length+' registro'+(d.length!==1?'s':'');
+  if(sl)sl.textContent=lns.filter(l=>!l.paid).length+' empréstimo'+(lns.filter(l=>!l.paid).length!==1?'s':'');
+  if(sc)sc.textContent=crs.filter(c=>c.paidParcels<c.totalParcels).length+' crédito'+(crs.filter(c=>c.paidParcels<c.totalParcels).length!==1?'s':'');
+};
+refreshUI();
+</script>
+</body>
+</html>
